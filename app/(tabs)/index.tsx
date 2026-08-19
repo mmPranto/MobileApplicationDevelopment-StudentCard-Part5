@@ -20,19 +20,9 @@ export default function HomePage() {
   const [query, setQuery] = useState<string>("");
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   // Debounce the query — filter only runs 300ms after typing stops
-  const debouncedQuery = useDebounce(query, 300);
-
-  if (isLoading) {
-      return <View style={{
-          flex: 1,
-          justifyContent: "center",
-          alignItems:"center"
-      }}>
-          <ActivityIndicator size="large" color="#0D9488"/>
-    </View>;
-  }
-
-  const searchRef = useRef<TextInput>(null);
+    const debouncedQuery = useDebounce(query, 300);
+    
+    const searchRef = useRef<TextInput>(null);
   // Focus the search bar 300ms after mount (lets animation finish)
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -40,6 +30,28 @@ export default function HomePage() {
     }, 300);
     return () => clearTimeout(timer);
   }, []); // [] — run once on mount only
+    
+    const filtered = useMemo(() => {
+    return students.filter(
+      (s) =>
+        s.name.toLowerCase().includes(debouncedQuery.toLowerCase()) ||
+        s.department.toLowerCase().includes(debouncedQuery.toLowerCase()),
+    );
+  }, [students, debouncedQuery]);
+
+  if (isLoading) {
+      return (
+          <View style={{
+          flex: 1,
+          justifyContent: "center",
+          alignItems:"center"
+      }}>
+          <ActivityIndicator size="large" color="#940d0d"/>
+    </View>
+      );
+  }
+
+  
 
   
 
@@ -62,13 +74,7 @@ export default function HomePage() {
 
   // Only recomputes when students or debouncedQuery changes.
   // Tapping a student (setSelectedStudent) does NOT re-run this.
-  const filtered = useMemo(() => {
-    return students.filter(
-      (s) =>
-        s.name.toLowerCase().includes(debouncedQuery.toLowerCase()) ||
-        s.department.toLowerCase().includes(debouncedQuery.toLowerCase()),
-    );
-  }, [students, debouncedQuery]);
+  
 
   const handleSelect = (student: Student) => {
     setSelectedStudent((prev) => (prev?.id === student.id ? null : student));
@@ -111,7 +117,7 @@ export default function HomePage() {
         )}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Text style={styles.emptyText}>No students match "{query}"</Text>
+            <Text style={styles.emptyText}>No students match &quot;{query}&quot;</Text>
           </View>
         }
       />
