@@ -1,7 +1,6 @@
 // context/students-context.tsx
-
-import React from "react";
-import { createContext, useContext, useReducer } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import React, { useEffect, useState,createContext, useContext, useReducer } from "react";
 import { STUDENTS } from "../data/students";
 import { StudentsAction, StudentsState, studentsReducer } from "./students-reducer";
 
@@ -11,24 +10,51 @@ import { StudentsAction, StudentsState, studentsReducer } from "./students-reduc
 interface StudentsContextValue {
     students: StudentsState;
     dispatch: React.Dispatch<StudentsAction>;
+    isLoading: boolean;
 }
 
 // createContext requires a default value.
 // We use null and guard against it in the custom hook below.
 const StudentsContext = createContext<StudentsContextValue | null>(null);
 
+const STORAGE_KEY = "@student_directory";
+
 // ── Provider component ───────────────────────────────────
 // Wraps the app and supplies state to all children.
-interface StudentsProviderProps {
-    children: React.ReactNode;
-}
+// interface StudentsProviderProps {
+//     children: React.ReactNode;
+// }
 
-export function StudentsProvider({ children }: StudentsProviderProps) {
+export function StudentsProvider({ children }: {children:React.ReactNode}) {
     // useReducer wires the reducer function to the initial state.
     // dispatch is a stable function — safe to pass without useCallback.
     const [students, dispatch] = useReducer(studentsReducer, STUDENTS);
+    const [isLoading, setIsLoading] = useState(true);
 
-    return <StudentsContext.Provider value={{ students, dispatch }}>{children}</StudentsContext.Provider>;
+    useEffect(() => {
+        AsyncStorage.getItem(STORAGE_KEY)
+            .then((raw) => {
+                if (raw) {
+                    const saved = JSON.parse(raw) as StudentsState;
+                    dispatch({ type: "LOAD", payload: saved });
+                }
+            })
+            .catch((err) => console.error("AsyncStorage load error:", err))
+            .finally(() => setIsLoading(false));
+    }, []);
+
+    useEffect(() => {
+        if (isLoading) return;
+        AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(students))
+            .catch((err) => console.error("AsyncStorage save error:", err));
+    }, [students]);
+
+
+    return (
+        <StudentsContext.Provider value={{ students, dispatch, isLoading }}>
+            {children}
+        </StudentsContext.Provider>
+    )
 }
 
 // ── Custom hook ──────────────────────────────────────────
