@@ -6,7 +6,14 @@ import { useDebounce } from "@/hooks/use-debounce";
 import { Student, STUDENTS } from "@/data/students";
 // Add useRef and useEffect to the import
 import React, { useRef, useEffect, useMemo, useState } from "react";
-import { Text, StyleSheet, View, FlatList, Pressable, ActivityIndicator } from "react-native";
+import {
+  Text,
+  StyleSheet,
+  View,
+  FlatList,
+  Pressable,
+  ActivityIndicator,
+} from "react-native";
 
 import { router } from "expo-router";
 import { useStudents } from "../../context/students-context";
@@ -16,13 +23,13 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { TextInput } from "react-native";
 
 export default function HomePage() {
-  const { students, isLoading } = useStudents();
+  const { students,dispatch, isLoading } = useStudents();
   const [query, setQuery] = useState<string>("");
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   // Debounce the query — filter only runs 300ms after typing stops
-    const debouncedQuery = useDebounce(query, 300);
-    
-    const searchRef = useRef<TextInput>(null);
+  const debouncedQuery = useDebounce(query, 300);
+
+  const searchRef = useRef<TextInput>(null);
   // Focus the search bar 300ms after mount (lets animation finish)
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -30,8 +37,8 @@ export default function HomePage() {
     }, 300);
     return () => clearTimeout(timer);
   }, []); // [] — run once on mount only
-    
-    const filtered = useMemo(() => {
+
+  const filtered = useMemo(() => {
     return students.filter(
       (s) =>
         s.name.toLowerCase().includes(debouncedQuery.toLowerCase()) ||
@@ -40,20 +47,18 @@ export default function HomePage() {
   }, [students, debouncedQuery]);
 
   if (isLoading) {
-      return (
-          <View style={{
+    return (
+      <View
+        style={{
           flex: 1,
           justifyContent: "center",
-          alignItems:"center"
-      }}>
-          <ActivityIndicator size="large" color="#940d0d"/>
-    </View>
-      );
+          alignItems: "center",
+        }}
+      >
+        <ActivityIndicator size="large" color="#940d0d" />
+      </View>
+    );
   }
-
-  
-
-  
 
   // Replaced by router navigation
   // const [showForm, setShowForm] = useState(false);
@@ -61,7 +66,7 @@ export default function HomePage() {
   // Replaced by context
   // const [students, setStudents] = useState<Student[]>(STUDENTS);
   // Read students directly from the global context
-//   const { students } = useStudents();
+  //   const { students } = useStudents();
 
   // No longer needed
   // const handleNewStudent = (newStudent: Student) => {
@@ -74,7 +79,6 @@ export default function HomePage() {
 
   // Only recomputes when students or debouncedQuery changes.
   // Tapping a student (setSelectedStudent) does NOT re-run this.
-  
 
   const handleSelect = (student: Student) => {
     setSelectedStudent((prev) => (prev?.id === student.id ? null : student));
@@ -89,6 +93,12 @@ export default function HomePage() {
     <SafeAreaView style={styles.screen}>
       <View style={styles.titleBar}>
         <Text style={styles.title}>Student Directory</Text>
+        <Pressable
+          style={styles.resetButton}
+          onPress={() => dispatch({ type: "RESET" })}
+        >
+          <Text style={styles.resetButtonText}>Reset</Text>
+        </Pressable>
         {/* Navigate to the AddStudent screen — no prop passing needed */}
         <Pressable
           style={styles.addButton}
@@ -117,7 +127,9 @@ export default function HomePage() {
         )}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Text style={styles.emptyText}>No students match &quot;{query}&quot;</Text>
+            <Text style={styles.emptyText}>
+              No students match &quot;{query}&quot;
+            </Text>
           </View>
         }
       />
@@ -152,4 +164,11 @@ const styles = StyleSheet.create({
   addButtonText: { color: "#FFFFFF", fontWeight: "700", fontSize: 13 },
   empty: { padding: 40, alignItems: "center" },
   emptyText: { fontSize: 14, color: "#94A3B8" },
+  resetButton: {
+    backgroundColor: "#DC2626", // Red tone for reset
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  resetButtonText: { color: "#FFFFFF", fontWeight: "700", fontSize: 13 },
 });
