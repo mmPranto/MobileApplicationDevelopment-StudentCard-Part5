@@ -1,4 +1,4 @@
-// components/add-student-form.tsx
+ // components/add-student-form.tsx
 import React from "react";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
